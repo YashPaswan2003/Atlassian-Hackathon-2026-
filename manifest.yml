@@ -1,20 +1,35 @@
 modules:
-  jira:adminPage:
-    - key: dev-dna-hello-world-admin-page
+  # DevDNA appears inside a Jira space (project) navigation, next to Summary / Board / Backlog.
+  jira:projectPage:
+    - key: devdna-project-page
       resource: main
       resolver:
         function: resolver
       render: native
-      title: Dev_Dna
+      title: DevDNA
   function:
     - key: resolver
       handler: index.handler
 resources:
   - key: main
     path: src/frontend/index.jsx
+permissions:
+  scopes:
+    # Jira: read work items (search, fields, descriptions) in the current space.
+    - read:jira-work
+    # Confluence: list spaces, read pages (ADR decision records) and their version history.
+    - read:space:confluence
+    - read:page:confluence
 app:
   runtime:
     name: nodejs24.x
     memoryMB: 256
     architecture: arm64
   id: ari:cloud:ecosystem::app/0265338c-cbb4-4593-bfad-8582c4e4e71d
+  # DevDNA lives in Jira but reads decision records from Confluence.
+  # Jira is required; Confluence is optional and is connected after install.
+  compatibility:
+    jira:
+      required: true
+    confluence:
+      required: false
