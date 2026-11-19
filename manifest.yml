@@ -1,0 +1,20 @@
+modules:
+  jira:adminPage:
+    - key: dev-dna-hello-world-admin-page
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: Dev_Dna
+  function:
+    - key: resolver
+      handler: index.handler
+resources:
+  - key: main
+    path: src/frontend/index.jsx
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/0265338c-cbb4-4593-bfad-8582c4e4e71d
