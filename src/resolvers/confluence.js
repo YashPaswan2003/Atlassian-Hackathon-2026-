@@ -13,7 +13,8 @@ import api, { route } from '@forge/api';
 // "OB-ADR-007: Process payments…" → id "OB-ADR-007". Also matches "ADR-E03".
 const ADR_TITLE = /^((?:[A-Z][A-Z0-9]*-)?ADR-[A-Z]?\d+)\s*[:–-]\s*(.+)$/;
 // Pages worth listing as "key documents" besides the ADRs.
-const KEY_DOC_TITLE = /(architecture|history|postmortem|overview|runbook|tech debt)/i;
+// Onboarding / guide / getting-started pages are what a new joiner should read first.
+const KEY_DOC_TITLE = /(architecture|history|postmortem|overview|runbook|tech debt|onboarding|guide|getting started|readme|glossary|how we work|setup)/i;
 
 const confluenceGet = async (path) => {
   const response = await api.asUser().requestConfluence(path, { headers: { Accept: 'application/json' } });
@@ -111,18 +112,57 @@ export const toDecision = (page, baseUrl) => {
 };
 
 /**
- * Returns { space, decisions, documents } for the Confluence space matching `spaceKey`,
- * or throws an error with .status (401/403/404) when Confluence is not reachable.
+ * Finds the Confluence space that belongs to a Jira space.
+ *
+ * Keys don't always line up one-to-one. On this site, for example:
+ *   Jira SALE → Confluence key "Sales" (URL alias "sale")
+ *   Jira GWEZ → Confluence key "hr1"   (URL alias "GWEZ")
+ *   Jira MAR1 → Confluence key "Marketing" (URL alias "MAR1")
+ * So we try, in order:
+ *   1. the exact key via the API filter (fast path, works for OB ↔ OB),
+ *   2. any space whose key or URL alias (currentActiveAlias) equals the Jira key, ignoring case,
+ *   3. any space whose name equals the Jira space name, ignoring case.
+ * Personal spaces are skipped: they never hold a team's decision records.
+ * Returns { space, baseUrl } with space = null when nothing matches.
  */
-export const loadKnowledge = async (spaceKey) => {
-  const spaces = await confluenceGet(route`/wiki/api/v2/spaces?keys=${spaceKey}`);
-  const space = spaces.results?.[0];
+const findSpace = async (spaceKey, projectName) => {
+  const exact = await confluenceGet(route`/wiki/api/v2/spaces?keys=${spaceKey}`);
+  if (exact.results?.[0]) return { space: exact.results[0], baseUrl: exact._links?.base || '' };
+
+  // Fallback: list team spaces (following pagination) and match by alias or name.
+  const all = [];
+  let baseUrl = exact._links?.base || '';
+  let cursor = null;
+  do {
+    const page = cursor
+      ? await confluenceGet(route`/wiki/api/v2/spaces?limit=250&status=current&cursor=${cursor}`)
+      : await confluenceGet(route`/wiki/api/v2/spaces?limit=250&status=current`);
+    all.push(...(page.results || []).filter((s) => s.type !== 'personal'));
+    baseUrl = baseUrl || page._links?.base || '';
+    const next = page._links?.next;
+    cursor = next ? new URL(next, 'https://x').searchParams.get('cursor') : null;
+  } while (cursor);
+
+  const same = (a, b) => !!a && !!b && a.toLowerCase() === b.toLowerCase();
+  const space =
+    all.find((s) => same(s.key, spaceKey) || same(s.currentActiveAlias, spaceKey)) ||
+    all.find((s) => same(s.name, projectName)) ||
+    null;
+  return { space, baseUrl };
+};
+
+/**
+ * Returns { space, decisions, documents } for the Confluence space that belongs to the
+ * Jira space `spaceKey` (see findSpace), or throws an error with .status (401/403/404)
+ * when Confluence is not reachable or no matching space exists.
+ */
+export const loadKnowledge = async (spaceKey, projectName = '') => {
+  const { space, baseUrl } = await findSpace(spaceKey, projectName);
   if (!space) {
     const error = new Error(`No Confluence space with key "${spaceKey}"`);
     error.status = 404;
     throw error;
   }
-  const baseUrl = spaces._links?.base || '';
 
   // 1. List page titles (no bodies yet – cheap), following pagination.
   const pages = [];

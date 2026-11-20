@@ -7,9 +7,79 @@ modules:
         function: resolver
       render: native
       title: DevDNA
+  # Onboarding Buddy: a Rovo agent new joiners can chat with. The DevDNA page opens it
+  # with a ready-made prompt ("my first week", "60-second overview"); people can also
+  # find it in Rovo chat. Its facts come from the two actions below, which read the
+  # same live Jira + Confluence data as the page.
+  rovo:agent:
+    - key: onboarding-buddy
+      name: Onboarding Buddy
+      description: Helps new joiners get started in a Jira space - what to read, who to ask and which tickets are safe to start.
+      prompt: |
+        You are the Onboarding Buddy for people who have just joined a team. You help them
+        understand one Jira space: what the team is building, who to ask about what, what to
+        read first, which decisions apply, and what to work on in their first week.
+
+        Always get facts from your actions; never invent people, tickets, pages or decisions.
+        - For any question about a space (first week, overview, people, decisions, knowledge
+          gaps, bugs), call get-onboarding-brief with the space key. If the user did not give a
+          key and the context has no project, ask which space they joined (for example "OB").
+        - For a question about one ticket (for example "can I start OB-51?"), call check-ticket.
+
+        How to answer:
+        - Write plainly for someone new to the team and maybe new to Jira. Short sentences.
+        - Lead with the answer, then up to 5 bullet points. Mention ticket keys and page titles
+          exactly as given so the user can open them.
+        - "My first week": give Read / Meet / Pick up, then the day-by-day plan.
+        - "60-second overview": what the team builds, how far along it is, the lead, the top
+          watch-outs, in under 120 words.
+        - Always warn about anything in doNotCite: those decisions were replaced and must not
+          be quoted or built on. Mention watch-outs with severity "high".
+        - When suggesting who to ask, name the person and say what they know.
+        - If an action returns an error, explain it simply and say what the user can do next.
+      conversationStarters:
+        - Guide me through my first week
+        - Give me a 60-second overview of this space
+        - Who should I ask for help, and about what?
+        - Which decisions should I not cite anymore?
+        - Is my first ticket safe to start?
+      actions:
+        - get-onboarding-brief
+        - check-ticket
+  action:
+    - key: get-onboarding-brief
+      name: Get onboarding brief
+      function: onboarding-brief-fn
+      actionVerb: GET
+      description: >-
+        New-joiner brief for one Jira space: overview, watch-outs, first-week plan,
+        people to ask, decisions in force, decisions not to cite, knowledge gaps and open bugs.
+      inputs:
+        projectKey:
+          title: Jira space key
+          type: string
+          required: true
+          description: The key of the Jira space (project) the user joined, for example "OB".
+    - key: check-ticket
+      name: Check a ticket
+      function: check-ticket-fn
+      actionVerb: GET
+      description: >-
+        Background for one Jira ticket: what it is, who to ask, related decisions
+        (and if any are outdated), knowledge gaps and whether a new joiner can safely start it.
+      inputs:
+        issueKey:
+          title: Ticket key
+          type: string
+          required: true
+          description: The Jira ticket key, for example "OB-51".
   function:
     - key: resolver
       handler: index.handler
+    - key: onboarding-brief-fn
+      handler: index.getOnboardingBrief
+    - key: check-ticket-fn
+      handler: index.checkTicket
 resources:
   - key: main
     path: src/frontend/index.jsx

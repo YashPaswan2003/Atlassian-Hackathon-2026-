@@ -7,7 +7,8 @@
 import api, { route } from '@forge/api';
 
 // Fields we need for every DevDNA screen. Keeping this list short keeps the response small.
-const FIELDS = ['summary', 'status', 'issuetype', 'parent', 'labels', 'description', 'created', 'resolutiondate', 'priority'];
+// assignee / reporter / updated power the new-joiner overview ("who to meet", "what is stale").
+const FIELDS = ['summary', 'status', 'issuetype', 'parent', 'labels', 'description', 'created', 'resolutiondate', 'priority', 'assignee', 'reporter', 'updated'];
 
 /**
  * Converts Jira's rich-text description (Atlassian Document Format, a JSON tree)
@@ -53,6 +54,10 @@ const toWorkItem = (issue) => {
     parentKey: f.parent?.key || null,
     labels: f.labels || [],
     description,
+    // People are kept small: the id (for the UI Kit <User> avatar) and a display name.
+    assignee: f.assignee ? { accountId: f.assignee.accountId, displayName: f.assignee.displayName } : null,
+    reporter: f.reporter ? { accountId: f.reporter.accountId, displayName: f.reporter.displayName } : null,
+    updated: (f.updated || '').slice(0, 10),
     created: dates.created,
     resolved: dates.resolved,
   };
@@ -84,4 +89,30 @@ export const loadWorkItems = async (projectKey, maxItems = 500) => {
     nextPageToken = page.nextPageToken;
   } while (nextPageToken && items.length < maxItems);
   return items;
+};
+
+/**
+ * Basic facts about the Jira space itself: its name, description and lead.
+ * A new joiner sees these first ("Welcome to <name>", "Project lead: …").
+ * Never throws: if the request fails we fall back to the key so the page still loads.
+ */
+export const loadProject = async (projectKey) => {
+  const fallback = { key: projectKey, name: projectKey, description: '', lead: null, category: null };
+  try {
+    const response = await api.asUser().requestJira(route`/rest/api/3/project/${projectKey}?expand=description,lead`, {
+      headers: { Accept: 'application/json' },
+    });
+    if (!response.ok) return fallback;
+    const p = await response.json();
+    return {
+      key: p.key,
+      name: p.name || projectKey,
+      description: (p.description || '').trim(),
+      lead: p.lead ? { accountId: p.lead.accountId, displayName: p.lead.displayName } : null,
+      category: p.projectCategory?.name || null,
+    };
+  } catch (error) {
+    console.error('Project load failed', error.message);
+    return fallback;
+  }
 };

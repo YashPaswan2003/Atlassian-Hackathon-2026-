@@ -3,13 +3,14 @@
  *
  * Loads all data once from the backend (resolver "getDevDnaData"): Jira work items for
  * this space plus decision records from the Confluence space with the same key.
- * The page has four screens; `screen` state picks which one is shown and every screen
+ * The page has four screens ("Start here" overview + three features); `screen` state picks which one is shown and every screen
  * receives `onNavigate(name)` to switch, plus the loaded `data`.
  */
 import React, { useEffect, useState } from 'react';
 import ForgeReconciler, { Box, Stack, SectionMessage, Text, Spinner, Inline } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import Hub from './screens/Hub';
+import { TopNav } from './components';
 import ProjectMemory from './screens/ProjectMemory';
 import DecisionIntelligence from './screens/DecisionIntelligence';
 import KnowledgeGaps from './screens/KnowledgeGaps';
@@ -23,6 +24,8 @@ const SCREENS = {
 };
 
 /** Tells the user where the data comes from, or what is missing. */
+// A missing Confluence connection is shown prominently (decisions and docs will be empty);
+// when everything is connected a small "where this comes from" note sits under the nav.
 const SourceBanner = ({ data }) => {
   const { projectKey, confluence } = data;
   if (!confluence.connected) {
@@ -35,11 +38,9 @@ const SourceBanner = ({ data }) => {
     );
   }
   return (
-    <SectionMessage appearance="success">
-      <Text>
-        Live data from Jira space {projectKey} and Confluence space {confluence.space?.name} ({confluence.space?.key}).
-      </Text>
-    </SectionMessage>
+    <Text size="small" color="color.text.subtlest">
+      Live data from Jira space {projectKey} and Confluence space {confluence.space?.name} ({confluence.space?.key}). Refresh the page to update.
+    </Text>
   );
 };
 
@@ -69,7 +70,7 @@ const App = () => {
       <Box padding="space.400">
         <Inline space="space.100" alignBlock="center">
           <Spinner size="medium" />
-          <Text>Reading Jira and Confluence…</Text>
+          <Text>Building your project overview from Jira and Confluence…</Text>
         </Inline>
       </Box>
     );
@@ -79,7 +80,10 @@ const App = () => {
   return (
     <Box padding="space.200">
       <Stack space="space.300">
-        <SourceBanner data={data} />
+        <Stack space="space.100">
+          <TopNav current={screen} onNavigate={setScreen} />
+          <SourceBanner data={data} />
+        </Stack>
         <Screen onNavigate={setScreen} data={data} />
       </Stack>
     </Box>

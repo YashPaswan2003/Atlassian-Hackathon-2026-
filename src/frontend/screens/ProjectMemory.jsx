@@ -20,10 +20,11 @@ import {
   ModalFooter,
   Spinner,
   EmptyState,
+  Tooltip,
   xcss,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
-import { Card, PageHeader, IssueLink, DocRef, statusAppearance, formatDate } from '../components';
+import { Card, PageHeader, NewcomerGuide, IssueLink, DocRef, statusAppearance, statusMeaning, formatDate } from '../components';
 
 // A thin left border makes the list of events read like a vertical timeline.
 const timelineItemStyle = xcss({
@@ -43,6 +44,9 @@ const rowStyle = xcss({
 
 const Timeline = ({ events }) => (
   <Card title="Project timeline" tag={`${events.length} events`}>
+    <Text color="color.text.subtle">
+      The project's story, oldest first. "Phase" = a workstream started or finished. "Decision" = an important technical choice was made or replaced.
+    </Text>
     {events.length === 0 && <Text color="color.text.subtle">No dated phases or decisions found yet.</Text>}
     <Stack space="space.200">
       {events.map((event) => (
@@ -67,6 +71,9 @@ const Timeline = ({ events }) => (
 
 const Issues = ({ issues }) => (
   <Card title="Open Jira work" tag={`${issues.open.length} most recent`}>
+    <Text color="color.text.subtle">
+      What the team still has to do, newest first. The coloured counts show how many tickets are at each step.
+    </Text>
     <Inline space="space.100" shouldWrap>
       {Object.entries(issues.counts).map(([status, count]) => (
         <Lozenge key={status} appearance={statusAppearance(status)}>
@@ -79,7 +86,9 @@ const Issues = ({ issues }) => (
         <Box key={issue.key} xcss={rowStyle}>
           <Inline space="space.150" alignBlock="center" shouldWrap>
             <IssueLink issueKey={issue.key} />
-            <Lozenge appearance={statusAppearance(issue.status)}>{issue.status}</Lozenge>
+            <Tooltip content={statusMeaning(issue.statusCategory)}>
+              <Lozenge appearance={statusAppearance(issue.status)}>{issue.status}</Lozenge>
+            </Tooltip>
             <Text>{issue.summary}</Text>
             <Text size="small" color="color.text.subtlest">{issue.type}</Text>
           </Inline>
@@ -131,6 +140,9 @@ const Docs = ({ documents, confluenceConnected }) => {
   const [openDoc, setOpenDoc] = useState(null);
   return (
     <Card title="Confluence documents" tag={`${documents.length} documents`}>
+      <Text color="color.text.subtle">
+        Where the project's knowledge is written down. A high version number means a page changed a lot. Open "Version history" to see what changed and when.
+      </Text>
       {!confluenceConnected && <Text color="color.text.subtle">Connect Confluence to see decision records and documents.</Text>}
       <Stack>
         {documents.map((doc) => (
@@ -154,16 +166,24 @@ const Docs = ({ documents, confluenceConnected }) => {
   );
 };
 
-// UI Kit has no graph component, so connections are shown as a readable list.
+// Plain-language wording for each link type, so "OB-12 implements ADR-003" reads as a sentence.
+const RELATION_TEXT = {
+  implements: 'puts into practice',
+  supersedes: 'replaced',
+};
+
+// UI Kit has no graph component, so connections are shown as readable sentences.
 const Connections = ({ connections }) => (
   <Card title="Knowledge connections" tag={`${connections.length} links`}>
-    <Text color="color.text.subtle">How decisions, Jira work items and other decisions link together.</Text>
+    <Text color="color.text.subtle">
+      How tickets and decisions depend on each other. Follow these links to understand why a ticket exists or what a decision affects.
+    </Text>
     {connections.length === 0 && <Text color="color.text.subtlest">No links found yet.</Text>}
     <Stack space="space.100">
       {connections.map((link, index) => (
         <Inline key={index} space="space.100" alignBlock="center" shouldWrap>
           <Text weight="medium">{link.from}</Text>
-          <Lozenge appearance="discovery">{link.relation}</Lozenge>
+          <Lozenge appearance="discovery">{RELATION_TEXT[link.relation] || link.relation}</Lozenge>
           <Text weight="medium">{link.to}</Text>
         </Inline>
       ))}
@@ -176,8 +196,21 @@ const ProjectMemory = ({ onNavigate, data }) => (
     <PageHeader
       crumb="Project Memory"
       title="Project Memory"
-      description="Understand what happened, how your project evolved, and where its knowledge lives."
+      description="The project's history in one place: what happened, in what order, what is still open, and where its knowledge is written down."
+      whyItMatters="knowing how the project got here explains most of what looks odd in the code and the backlog today."
       onNavigate={onNavigate}
+    />
+    <NewcomerGuide
+      steps={[
+        'Read the timeline top to bottom. It is the project story in about two minutes.',
+        'Look at "Open Jira work" to see what the team is busy with now. Hover a status to see what it means.',
+        'Bookmark the Confluence documents. Decision records (ADR) explain the "why"; other pages explain the "how".',
+        'Use "Knowledge connections" to see which tickets carry out which decisions.',
+      ]}
+      terms={[
+        ['Phase', 'a workstream (epic) starting or finishing'],
+        ['ADR', 'a decision record page in Confluence'],
+      ]}
     />
     {data.issues.total === 0 && <EmptyState header="No work items in this space yet" />}
     <Timeline events={data.timeline} />
