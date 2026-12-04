@@ -48,6 +48,11 @@ const toWorkItem = (issue) => {
     key: issue.key,
     summary: f.summary,
     type: f.issuetype?.name,
+    // Business spaces (e.g. Marketing) often have no Bug work type, so a Task labelled
+    // "bug" or "incident" counts as a bug too.
+    isBug:
+      /bug|incident/i.test(f.issuetype?.name || '') ||
+      (f.labels || []).some((l) => ['bug', 'incident'].includes(l.toLowerCase())),
     status: f.status?.name,
     statusCategory: f.status?.statusCategory?.key, // 'new' | 'indeterminate' | 'done'
     priority: f.priority?.name || null,

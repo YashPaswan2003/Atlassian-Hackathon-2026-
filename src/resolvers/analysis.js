@@ -15,12 +15,44 @@ const firstLine = (text) => (text || '').split('\n').find((l) => l.trim()) || ''
  * Recurring bug themes. A theme with 3+ bugs is reported as a knowledge gap
  * unless a decision record or a Confluence page already documents it.
  */
-// Order matters: each bug is counted in the FIRST theme it matches only, so
+// Each bug is counted in the FIRST theme it matches only.
+
+// Labels that mark an item as a bug, not a theme.
+const BUG_MARKER_LABELS = new Set(['bug', 'incident']);
+
+/**
+ * Themes taken from the team's own labels (e.g. "landing-page", "tracking").
+ * A label is a bug theme when 3+ bugs use it and it is mostly used on bugs – that
+ * filters out campaign labels like "black-friday-2026", used on lots of normal tasks.
+ */
+export const labelThemes = (items, bugs) => {
+  const lower = (labels) => labels.map((l) => l.toLowerCase());
+  const bugCount = {};
+  for (const b of bugs) for (const l of lower(b.labels)) if (!BUG_MARKER_LABELS.has(l)) bugCount[l] = (bugCount[l] || 0) + 1;
+  return Object.entries(bugCount)
+    .filter(([label, count]) => {
+      const used = items.filter((i) => lower(i.labels).includes(label)).length;
+      return count >= 3 && count / used > 0.6;
+    })
+    .sort((a, b) => b[1] - a[1])
+    .map(([label]) => {
+      const words = label.replace(/[-_]+/g, ' ');
+      return {
+        name: `${words.charAt(0).toUpperCase()}${words.slice(1)} problems`,
+        matches: (bug) => lower(bug.labels).includes(label),
+        // A Confluence page whose title mentions the theme (e.g. "landing page") documents it.
+        docHint: new RegExp(words.replace(/\s+/g, '[\\s-]+'), 'i'),
+      };
+    });
+};
+
+// Fallback themes for bugs without useful labels, matched on the summary text.
 // "Duplicate charge … after a timeout" counts as a duplicate charge, not a timeout.
+const keywordTheme = (name, pattern, docHint) => ({ name, matches: (bug) => pattern.test(bug.summary), docHint });
 const BUG_THEMES = [
-  { name: 'Duplicate charges', match: /duplicate charge|charged twice/i, docHint: /duplicate charge/i },
-  { name: 'Currency rounding errors', match: /rounding|differ by/i, docHint: /rounding/i },
-  { name: 'Payment timeouts', match: /time\s?out|deadline/i, docHint: /timeout/i },
+  keywordTheme('Duplicate charges', /duplicate charge|charged twice/i, /duplicate charge/i),
+  keywordTheme('Currency rounding errors', /rounding|differ by/i, /rounding/i),
+  keywordTheme('Payment timeouts', /time\s?out|deadline/i, /timeout/i),
 ];
 
 /** Project timeline: phases (epics) and decision events, oldest first. */
@@ -94,12 +126,12 @@ export const findGaps = (items, decisions, pageTitles) => {
   }
 
   // Rule 3: recurring bug themes, and whether any decision or page documents them.
-  const unassigned = new Set(items.filter((i) => i.type === 'Bug').map((b) => b.key));
-  const bugs = items.filter((i) => i.type === 'Bug');
+  const bugs = items.filter((i) => i.isBug);
+  const unassigned = new Set(bugs.map((b) => b.key));
   // Active decisions first, so "addressed by" names the decision that still applies.
   const activeFirst = [...decisions].sort((a, b) => (a.status === b.status ? 0 : a.status === 'ACTIVE' ? -1 : 1));
-  for (const theme of BUG_THEMES) {
-    const matches = bugs.filter((b) => unassigned.has(b.key) && theme.match.test(b.summary));
+  for (const theme of [...labelThemes(items, bugs), ...BUG_THEMES]) {
+    const matches = bugs.filter((b) => unassigned.has(b.key) && theme.matches(b));
     matches.forEach((b) => unassigned.delete(b.key));
     if (matches.length < 3) continue;
     const keys = matches.map((b) => b.key);

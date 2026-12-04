@@ -81,7 +81,7 @@ export const buildOnboarding = ({ items, decisions, documents, gaps, project, ti
   const open = work.filter(isOpen);
   const done = work.filter((i) => !isOpen(i));
   const inProgress = open.filter((i) => i.statusCategory === 'indeterminate');
-  const bugs = work.filter((i) => /bug|incident/i.test(i.type || ''));
+  const bugs = work.filter((i) => i.isBug);
   const openBugs = bugs.filter(isOpen);
   const activeDecisions = decisions.filter((d) => d.status === 'ACTIVE');
   const supersededDecisions = decisions.filter((d) => d.status === 'SUPERSEDED');
@@ -153,7 +153,7 @@ export const buildOnboarding = ({ items, decisions, documents, gaps, project, ti
         total: children.length,
         done: childDone,
         progress,
-        openBugs: children.filter((c) => /bug|incident/i.test(c.type || '') && isOpen(c)).length,
+        openBugs: children.filter((c) => c.isBug && isOpen(c)).length,
         owners,
         started: epic.created,
         finished: epic.resolved,
@@ -244,7 +244,7 @@ export const buildOnboarding = ({ items, decisions, documents, gaps, project, ti
       if (i.labels.some((l) => STARTER_LABEL.test(l))) { score += 5; reasons.push('labelled as a starter ticket'); }
       if (!i.assignee) { score += 2; reasons.push('nobody has picked it up'); }
       if (rank(i) >= 2) { score += 1; reasons.push('not on the critical path'); }
-      if (i.type === 'Bug') { score += 1; reasons.push('fixing a bug is a quick way to learn the code'); }
+      if (i.isBug) { score += 1; reasons.push('fixing a bug is a quick way to learn the code'); }
       return { key: i.key, summary: i.summary, type: i.type, priority: i.priority, score, reason: reasons.join(', ') || 'small, self-contained piece of work' };
     })
     .sort((a, b) => b.score - a.score)
