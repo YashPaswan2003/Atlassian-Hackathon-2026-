@@ -75,9 +75,9 @@ const TYPE_MEANING = {
 
 /** Main entry point. Returns one plain object the frontend renders as-is. */
 export const buildOnboarding = ({ items, decisions, documents, gaps, project, timeline, today = new Date().toISOString().slice(0, 10) }) => {
-  const epics = items.filter((i) => i.type === 'Epic');
+  const epics = items.filter((i) => i.isEpic);
   const epicByKey = new Map(epics.map((e) => [e.key, e]));
-  const work = items.filter((i) => i.type !== 'Epic');
+  const work = items.filter((i) => !i.isEpic);
   const open = work.filter(isOpen);
   const done = work.filter((i) => !isOpen(i));
   const inProgress = open.filter((i) => i.statusCategory === 'indeterminate');

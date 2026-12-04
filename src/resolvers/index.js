@@ -64,7 +64,7 @@ export const loadDevDnaData = async (projectKey) => {
       ...publicDecisions.map((d) => ({ pageId: d.pageId, title: `${d.id}: ${d.title}`, url: d.url, version: d.version, updated: d.updated, description: d.status === 'SUPERSEDED' ? `Superseded${d.supersededBy ? ` by ${d.supersededBy}` : ''}` : 'Active decision' })),
       ...documents.map((d) => ({ ...d, description: 'Project document' })),
     ],
-    connections: buildConnections(decisions),
+    connections: buildConnections(decisions, items),
     decisions: publicDecisions,
     gaps,
     // Everything the "Start here" overview needs (see onboarding.js).

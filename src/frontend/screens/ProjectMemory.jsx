@@ -170,6 +170,7 @@ const Docs = ({ documents, confluenceConnected }) => {
 const RELATION_TEXT = {
   implements: 'puts into practice',
   supersedes: 'replaced',
+  cites: 'refers to',
 };
 
 // UI Kit has no graph component, so connections are shown as readable sentences.

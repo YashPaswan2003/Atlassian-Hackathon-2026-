@@ -86,10 +86,15 @@ export const toDecision = (page, baseUrl) => {
   const supersedeRow = tableRow(text, 'Supersedes / Superseded by');
   const isSuperseded = /superseded/i.test(statusText) || /^\s*\*?\*?superseded\b/i.test(text);
   const supersededBy = (statusText.match(/superseded by\s+((?:[A-Z][A-Z0-9]*-)?ADR-[A-Z]?\d+)/i) || [])[1] || null;
-  const supersedes = (supersedeRow.match(/supersedes\s+((?:[A-Z][A-Z0-9]*-)?ADR-[A-Z]?\d+)/i) || [])[1] || null;
+  // Prefer the summary-table row; if the table could not be read, look in the whole page text.
+  const SUPERSEDES = /supersedes\s+((?:[A-Z][A-Z0-9]*-)?ADR-[A-Z]?\d+)/i;
+  const supersedes = (supersedeRow.match(SUPERSEDES) || text.match(SUPERSEDES) || [])[1] || null;
   const dateRow = tableRow(text, 'Date');
   const dates = dateRow.match(/\d{4}-\d{2}-\d{2}/g) || [];
-  const related = [...tableRow(text, 'Related Jira').matchAll(ISSUE_KEY)].map((m) => m[1]).filter((k) => !/ADR/.test(k));
+  // Tickets from the "Related Jira" row; if that row is missing, any ticket key in the page.
+  const issueKeys = (source) => [...source.matchAll(ISSUE_KEY)].map((m) => m[1]).filter((k) => !/ADR/.test(k));
+  const relatedRow = issueKeys(tableRow(text, 'Related Jira'));
+  const related = relatedRow.length ? relatedRow : issueKeys(text);
   return {
     id,
     pageId: page.id,

@@ -48,6 +48,9 @@ const toWorkItem = (issue) => {
     key: issue.key,
     summary: f.summary,
     type: f.issuetype?.name,
+    // Epic-level items group other work. Software spaces call them "Epic", business
+    // spaces (Marketing, HR) call them "Workstream"; Jira marks both with hierarchy level 1.
+    isEpic: f.issuetype?.hierarchyLevel === 1 || f.issuetype?.name === 'Epic',
     // Business spaces (e.g. Marketing) often have no Bug work type, so a Task labelled
     // "bug" or "incident" counts as a bug too.
     isBug:

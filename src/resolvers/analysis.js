@@ -58,7 +58,7 @@ const BUG_THEMES = [
 /** Project timeline: phases (epics) and decision events, oldest first. */
 export const buildTimeline = (items, decisions) => {
   const events = [];
-  for (const epic of items.filter((i) => i.type === 'Epic')) {
+  for (const epic of items.filter((i) => i.isEpic)) {
     events.push({ id: `${epic.key}-start`, date: epic.created, title: `${epic.summary} started`, summary: firstLine(epic.description), issueKey: epic.key, kind: 'Phase' });
     if (epic.resolved) {
       events.push({ id: `${epic.key}-done`, date: epic.resolved, title: `${epic.summary} completed`, summary: '', issueKey: epic.key, kind: 'Phase' });
@@ -77,18 +77,42 @@ export const buildTimeline = (items, decisions) => {
 
 /** Open work (not epics), most recent first, plus a count per status. */
 export const buildIssueSummary = (items, limit = 12) => {
-  const work = items.filter((i) => i.type !== 'Epic');
+  const work = items.filter((i) => !i.isEpic);
   const counts = work.reduce((acc, i) => ({ ...acc, [i.status]: (acc[i.status] || 0) + 1 }), {});
   const open = work.filter(isOpen).sort((a, b) => b.created.localeCompare(a.created)).slice(0, limit);
   return { counts, total: work.length, open: open.map(({ key, summary, status, statusCategory, type }) => ({ key, summary, status, statusCategory, type })) };
 };
 
-/** How decisions, work items and other decisions link together. */
-export const buildConnections = (decisions, limit = 16) => {
+/**
+ * How decisions, work items and other decisions link together. Three sources:
+ *   1. a decision that replaced an older one ("supersedes"),
+ *   2. tickets listed in a decision's "Related Jira" row ("implements"),
+ *   3. tickets whose summary or description mention a decision id ("cites"),
+ *      e.g. a bug that says "since we moved to GA4 (MAR1-ADR-007)…".
+ * Each pair is listed once; the strongest relation wins (they are added in that order).
+ */
+export const buildConnections = (decisions, items = [], limit = 40) => {
   const links = [];
+  const seen = new Set();
+  const add = (from, relation, to) => {
+    const pair = `${from}→${to}`;
+    if (seen.has(pair)) return;
+    seen.add(pair);
+    links.push({ from, relation, to });
+  };
+
   for (const d of decisions) {
-    if (d.supersedes) links.push({ from: d.id, relation: 'supersedes', to: d.supersedes });
-    for (const key of d.relatedIssues.slice(0, 2)) links.push({ from: key, relation: 'implements', to: d.id });
+    if (d.supersedes) add(d.id, 'supersedes', d.supersedes);
+    for (const key of d.relatedIssues.slice(0, 4)) add(key, 'implements', d.id);
+  }
+
+  // Tickets citing a decision. Decision numbers are matched the same way as the gap rules.
+  const byNumber = new Map(decisions.map((d) => [adrNumber(d.id), d]));
+  for (const item of items.filter((i) => !i.isEpic)) {
+    for (const num of mentionedAdrNumbers(`${item.summary}\n${item.description}`)) {
+      const decision = byNumber.get(num);
+      if (decision) add(item.key, 'cites', decision.id);
+    }
   }
   return links.slice(0, limit);
 };
@@ -99,7 +123,7 @@ export const findGaps = (items, decisions, pageTitles) => {
   const byNumber = new Map(decisions.map((d) => [adrNumber(d.id), d]));
 
   // Rule 1 + 2: open work that cites a superseded decision, or a decision that doesn't exist.
-  for (const item of items.filter((i) => isOpen(i) && i.type !== 'Epic')) {
+  for (const item of items.filter((i) => isOpen(i) && !i.isEpic)) {
     for (const num of mentionedAdrNumbers(`${item.summary}\n${item.description}`)) {
       const decision = byNumber.get(num);
       if (!decision && decisions.length) {
