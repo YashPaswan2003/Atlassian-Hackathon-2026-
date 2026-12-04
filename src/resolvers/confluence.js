@@ -33,6 +33,9 @@ const confluenceGet = async (path) => {
  */
 export const storageToText = (html = '') =>
   html
+    // Pages written with line breaks between table tags ("<tr>\n  <td>…") would otherwise
+    // split one table row over several lines, and "Status | Superseded by …" could not be read.
+    .replace(/\s*(<\/?(?:table|thead|tbody|tr|th|td|colgroup|col)\b[^>]*>)\s*/g, '$1')
     // Dates: storage uses <time datetime="…"/>; rendered HTML uses <time datetime="…">text</time>.
     .replace(/<time[^>]*datetime="([^"]+)"[^>]*?(?:\/>|>[^<]*<\/time>)/g, ' $1 ')
     // Status lozenge macro colour parameter ("Red", "Green") is not meaningful text.
