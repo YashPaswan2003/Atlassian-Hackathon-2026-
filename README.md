@@ -1,4 +1,4 @@
-# Dev_Dna 🧬
+# DevDna 🧬
 
 **Your team's history, turned into a guided first week – right inside Jira.**
 
