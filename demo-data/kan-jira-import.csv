@@ -1,0 +1,46 @@
+Issue ID,Parent ID,Issue Type,Summary,Description,Status,Labels,Labels
+1,,Epic,Checkout & payment,"Build the checkout flow and card payments.
+
+Timeline (demo history): created 2025-06-02, resolved 2025-09-26",Done,checkout,
+2,,Epic,Async payment migration (ADR-002),"Move payment from a synchronous call to a queue, as decided in ADR-002.
+
+Timeline (demo history): created 2026-09-08",In Progress,payment,
+3,1,Task,Build PlaceOrder checkout flow,"Get cart, price items, charge card, ship, send email. Per ADR-001 the card is charged synchronously before shipping.
+
+Timeline (demo history): created 2025-06-02, resolved 2025-07-04",Done,checkout,
+4,1,Task,Accept only VISA and MasterCard,"Per ADR-003, reject every other card type with a clear error.
+
+Timeline (demo history): created 2025-06-18, resolved 2025-07-03",Done,payment,
+5,1,Task,Mask card numbers in logs (last 4 digits only),"Never log full card numbers.
+
+Timeline (demo history): created 2025-06-30, resolved 2025-07-11",Done,payment,security
+6,1,Task,[Bug] Payment timeout during checkout under peak load,"Checkout fails with DeadlineExceeded when the payment service is slow. Workaround: raised the deadline.
+
+Timeline (demo history): created 2025-08-14, resolved 2025-08-22",Done,bug,timeout
+7,1,Task,[Bug] Payment timeout when the payment service restarts,"Orders fail for about 30 seconds while the payment service restarts.
+
+Timeline (demo history): created 2025-08-28, resolved 2025-09-04",Done,bug,timeout
+8,2,Task,[Bug] Checkout p99 latency hits 8 seconds,"Slow synchronous payment calls push checkout latency to 8 s.
+
+Timeline (demo history): created 2026-08-03",In Progress,bug,timeout
+9,1,Task,[Incident] Customer charged twice after checkout retry,"A retry after a timeout charged the customer twice. Refunded manually.
+
+Timeline (demo history): created 2025-09-02, resolved 2025-09-12",Done,incident,payment
+10,2,Task,Publish payment requests to a queue from checkout,"Per ADR-002, checkout publishes a payment request instead of calling the payment service directly.
+
+Timeline (demo history): created 2026-09-23",In Progress,payment,
+11,2,Task,Payment worker consumes the queue and updates order status,"A worker charges the card and publishes the result (ADR-002).
+
+Timeline (demo history): created 2026-09-23",To Do,payment,
+12,2,Task,Raise checkout-to-payment timeout to 30 seconds,"As per ADR-001 checkout waits for the charge result, so give the payment call a 30 s deadline.
+
+Timeline (demo history): created 2026-11-15",To Do,checkout,
+13,2,Task,Cache payment responses for 5 minutes,"As agreed in ADR-009, cache payment responses for 5 minutes to reduce load.
+
+Timeline (demo history): created 2026-11-16",To Do,payment,
+14,1,Task,Add AMEX card support for US customers,"US customers ask to pay with American Express.
+
+Timeline (demo history): created 2026-11-13",To Do,payment,
+15,1,Task,Write a short guide to the payment service for new joiners,"Explain the checkout and payment flow in one page.
+
+Timeline (demo history): created 2026-11-17",To Do,docs,good-first-issue

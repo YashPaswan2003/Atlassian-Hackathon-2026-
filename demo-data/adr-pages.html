@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DevDNA demo pack – ADR pages for Confluence space KAN</title>
+<style>
+  body { font-family: Arial, sans-serif; max-width: 860px; margin: 24px auto; padding: 0 16px; line-height: 1.5; }
+  .how { background: #fff7d6; border: 1px solid #e2c35a; padding: 12px 16px; border-radius: 6px; }
+  .page { border: 2px dashed #8a8; padding: 16px; margin: 28px 0; border-radius: 6px; }
+  .title { background: #eef; padding: 8px; font-family: monospace; font-size: 16px; }
+  table { border-collapse: collapse; }
+  th, td { border: 1px solid #999; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f2f2f2; }
+</style>
+</head>
+<body>
+<div class="how">
+  <b>How to use:</b> for each of the 3 pages below, in Confluence space <b>KAN</b>: <b>+ Create → Page</b>,
+  copy the <b>title</b> into the page title, then select everything inside the dashed box under
+  "Page body" (from the table down to the last line), copy (Ctrl+C), paste into the page body (Ctrl+V) and <b>Publish</b>.
+</div>
+
+<!-- ===================== ADR-001 ===================== -->
+<div class="page">
+  <p>Page title (copy exactly):</p>
+  <p class="title">ADR-001: Charge the card synchronously before shipping</p>
+  <p>Page body:</p>
+  <div>
+    <p><strong>Superseded.</strong> This decision was replaced by ADR-002 (process payments asynchronously via a queue). It is kept for history. Do not cite it for new work.</p>
+    <table>
+      <tr><th>Status</th><td>SUPERSEDED by ADR-002</td></tr>
+      <tr><th>Date</th><td>2025-06-02 (implemented 2025-07-04); superseded 2026-09-22</td></tr>
+      <tr><th>Owner</th><td>Hrishikesh Gaonkar (checkout)</td></tr>
+      <tr><th>Supersedes / Superseded by</th><td>None / ADR-002</td></tr>
+      <tr><th>Related Jira</th><td>Checkout &amp; payment epic</td></tr>
+    </table>
+    <h2>Context</h2>
+    <p>The simplest way to make sure nobody receives goods without paying was to take payment first, inside the same request, and only ship once the payment succeeded.</p>
+    <h2>Decision</h2>
+    <p>Checkout calls the payment service synchronously and waits for a transaction ID before shipping the order.</p>
+    <h2>Consequences</h2>
+    <p>Simple code, but checkout became as slow and fragile as the payment service. This caused repeated payment timeouts and one duplicate charge, which is why ADR-002 replaced this decision.</p>
+  </div>
+</div>
+
+<!-- ===================== ADR-002 ===================== -->
+<div class="page">
+  <p>Page title (copy exactly):</p>
+  <p class="title">ADR-002: Process payments asynchronously via a queue</p>
+  <p>Page body:</p>
+  <div>
+    <table>
+      <tr><th>Status</th><td>ACCEPTED – implementation in progress</td></tr>
+      <tr><th>Date</th><td>Proposed 2026-09-08; accepted 2026-09-22</td></tr>
+      <tr><th>Owner</th><td>Hrishikesh Gaonkar</td></tr>
+      <tr><th>Supersedes / Superseded by</th><td>Supersedes ADR-001 / None</td></tr>
+      <tr><th>Related Jira</th><td>Async payment migration (ADR-002) epic</td></tr>
+    </table>
+    <h2>Context</h2>
+    <p>Charging the card synchronously (ADR-001) caused repeated payment timeouts under load and a duplicate charge after a retry.</p>
+    <h2>Decision</h2>
+    <p>Payments are processed asynchronously via a queue: checkout publishes a payment request and a payment worker charges the card and updates the order.</p>
+    <h2>Consequences</h2>
+    <p>Checkout no longer waits for the payment service. New work must not add a blocking payment call inside checkout or rely on ADR-001 (longer timeouts, retry loops, a separate synchronous charge path).</p>
+  </div>
+</div>
+
+<!-- ===================== ADR-003 ===================== -->
+<div class="page">
+  <p>Page title (copy exactly):</p>
+  <p class="title">ADR-003: Accept only VISA and MasterCard</p>
+  <p>Page body:</p>
+  <div>
+    <table>
+      <tr><th>Status</th><td>ACCEPTED</td></tr>
+      <tr><th>Date</th><td>2025-06-18</td></tr>
+      <tr><th>Owner</th><td>Hrishikesh Gaonkar (payments)</td></tr>
+      <tr><th>Supersedes / Superseded by</th><td>None / None</td></tr>
+      <tr><th>Related Jira</th><td>Checkout &amp; payment epic</td></tr>
+    </table>
+    <h2>Context</h2>
+    <p>Our payment provider contract only covers VISA and MasterCard, and supporting more card types adds fees and fraud checks.</p>
+    <h2>Decision</h2>
+    <p>The payment service accepts only VISA and MasterCard and rejects every other card type with a clear error message.</p>
+    <h2>Consequences</h2>
+    <p>Requests to support other card types (for example AMEX) need a new decision record before any work starts.</p>
+  </div>
+</div>
+</body>
+</html>

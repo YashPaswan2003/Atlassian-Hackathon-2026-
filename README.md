@@ -172,8 +172,8 @@ If you don't already have a development site, you can create a free one through 
 ### 1. Clone the repository
 
 ```bash
-git clone <repository-url>
-cd <repository-folder>
+git clone https://github.com/YashPaswan2003/Atlassian-Hackathon-2026-.git
+cd Atlassian-Hackathon-2026-
 ```
 
 ### 2. Install dependencies
