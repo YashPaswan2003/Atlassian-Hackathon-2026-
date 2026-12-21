@@ -1,133 +1,168 @@
 # Dev_Dna 🧬
 
-> A Jira app built on [Atlassian Forge](https://developer.atlassian.com/platform/forge) for **Atlassian Hackathon 2026**.
+A Jira app built using [Atlassian Forge](https://developer.atlassian.com/platform/forge) for **Atlassian Hackathon 2026**.
 
-Dev_Dna is a Forge app written in JavaScript. It adds a **Dev_Dna admin page** to Jira. The page uses Atlassian UI Kit (`@forge/react`) for the frontend and a Forge resolver for the backend.
+Dev_Dna is a Forge application designed to extend Jira with a dedicated administration page. The project is built using JavaScript and Atlassian's UI Kit, with a backend resolver handling communication between the frontend and backend.
 
-> 🚧 **Status:** early stage. The app currently renders a starter admin page that calls the backend and displays its response. Features are being added during the hackathon.
+> 🚧 **Current Status:** The project is in its early development stage. At the moment, it has a working admin page that communicates with the backend and displays the response. We're building on this foundation and adding the core features as development progresses.
 
 ---
 
 ## ✨ Features
 
-- **Jira admin page:** a dedicated *Dev_Dna* page in Jira administration (`jira:adminPage` module).
-- **Native UI Kit frontend:** built with `@forge/react`, so it looks and feels like native Jira.
-- **Serverless backend:** Forge resolver functions run on Atlassian's Node.js 24 runtime. The frontend calls them through `@forge/bridge`'s `invoke`.
+- **Jira Admin Page:** Adds a dedicated Dev_Dna page to Jira administration, accessible through the `jira:adminPage` module.
+- **Native Jira UI:** Uses Atlassian's UI Kit (`@forge/react`) to keep the interface consistent with Jira's look and feel.
+- **Backend Integration:** Connects the frontend to backend resolver functions using `invoke` from `@forge/bridge`.
+- **Serverless Architecture:** Runs backend logic through Atlassian Forge, without needing to maintain a separate server.
 
 ---
 
-## 🧱 Tech stack
+## 🧱 Tech Stack
 
-| Layer    | Technology                                   |
-| -------- | -------------------------------------------- |
-| Platform | Atlassian Forge (Jira Cloud)                 |
-| Frontend | React 18 + Forge UI Kit (`@forge/react`)     |
-| Bridge   | `@forge/bridge` (`invoke`)                   |
-| Backend  | `@forge/resolver` on Node.js 24.x (arm64)    |
-| Linting  | ESLint + `eslint-plugin-react-hooks`         |
+| Layer | Technology |
+|---|---|
+| Platform | Atlassian Forge (Jira Cloud) |
+| Frontend | React 18 + Forge UI Kit (`@forge/react`) |
+| Bridge | `@forge/bridge` (`invoke`) |
+| Backend | `@forge/resolver` on Node.js 24.x (arm64) |
+| Language | JavaScript |
+| Linting | ESLint + `eslint-plugin-react-hooks` |
 
 ---
 
-## 📁 Project structure
+## 📁 Project Structure
 
-```
+Here's how the project is currently organised:
+
+```text
 .
-├── manifest.yml            # Forge app definition: modules, resources, runtime
-├── package.json            # Dependencies and scripts
+├── manifest.yml            # Forge app configuration and module definitions
+├── package.json            # Project dependencies and npm scripts
 ├── src/
 │   ├── index.js            # Exports the resolver handler
 │   ├── resolvers/
-│   │   └── index.js        # Backend resolver functions (e.g. getText)
+│   │   └── index.js        # Backend resolver functions
 │   └── frontend/
-│       └── index.jsx       # UI Kit frontend for the admin page
+│       └── index.jsx       # Jira admin page UI
 ├── AGENTS.md               # Guidelines for AI coding assistants
-└── .eslintrc               # Lint configuration
+└── .eslintrc               # ESLint configuration
 ```
 
-### How it works
+### How the application works
 
-1. Jira loads the **Dev_Dna admin page** defined in `manifest.yml`.
-2. The frontend (`src/frontend/index.jsx`) calls the backend with `invoke('getText')`.
-3. The resolver (`src/resolvers/index.js`) handles the call and returns data.
-4. The frontend renders the result with UI Kit components.
+The application follows a simple frontend-to-backend flow:
 
----
+1. When a user opens Dev_Dna from Jira administration, Jira loads the frontend defined in the app configuration.
+2. The frontend calls the backend using `invoke('getText')`.
+3. The resolver in `src/resolvers/index.js` receives the request and processes it.
+4. The backend sends a response back, which the frontend displays using UI Kit components.
 
-## ✅ Requirements
-
-- [Node.js](https://nodejs.org/) (LTS)
-- The Forge CLI: `npm install -g @forge/cli`
-- An Atlassian Cloud site where you can install apps (a free [developer site](http://go.atlassian.com/cloud-dev) works)
-
-See [Set up Forge](https://developer.atlassian.com/platform/forge/set-up-forge/) for full setup instructions.
+This gives us a basic working connection between Jira, the frontend, and the backend.
 
 ---
 
-## 🚀 Getting started
+## ✅ Prerequisites
+
+Before getting started, make sure you have:
+
+- [Node.js](https://nodejs.org/) (LTS version)
+- [Forge CLI](https://developer.atlassian.com/platform/forge/cli-reference/)
+- An Atlassian Cloud account with a Jira site where you can install apps.
+
+If you don't already have a development site, you can create a free one through [Atlassian's developer program](http://go.atlassian.com/cloud-dev).
+
+---
+
+## 🚀 Getting Started
+
+Follow these steps to run the project locally and deploy it to your Jira site.
+
+### 1. Clone the repository
 
 ```bash
-# 1. Clone the repository
 git clone https://github.com/YashPaswan2003/Atlassian-Hackathon-2026-.git
 cd Atlassian-Hackathon-2026-
+```
 
-# 2. Install dependencies
+### 2. Install dependencies
+
+```bash
 npm install
+```
 
-# 3. Log in to Forge
+### 3. Log in to Atlassian Forge
+
+```bash
 forge login
+```
 
-# 4. Deploy the app
+### 4. Deploy the application
+
+```bash
 forge deploy
+```
 
-# 5. Install the app on your Atlassian site (choose Jira when prompted)
+### 5. Install it on your Jira site
+
+```bash
 forge install
 ```
 
-After installing, open **Jira → Settings → Apps** and select **Dev_Dna** in the sidebar.
+Choose Jira when prompted and follow the installation steps.
+
+Once installed, open **Jira → Settings → Apps** and look for **Dev_Dna** in the sidebar.
 
 ---
 
 ## 🛠️ Development
 
-| Task                                   | Where / command                    |
-| -------------------------------------- | ---------------------------------- |
-| Change the UI                          | `src/frontend/index.jsx`           |
-| Add or change backend logic            | `src/resolvers/index.js`           |
-| Add modules, scopes or permissions     | `manifest.yml`                     |
-| Run locally with hot reload            | `forge tunnel`                     |
-| Check code and manifest for problems   | `npm run lint` and `forge lint`    |
-| View logs of the deployed app          | `forge logs`                       |
+Most of the development work happens inside the `src` directory.
 
-See [Forge resolvers](https://developer.atlassian.com/platform/forge/runtime-reference/custom-ui-resolver/) for how resolver functions work.
+| Task | File / Command |
+|---|---|
+| Update the frontend | `src/frontend/index.jsx` |
+| Add or modify backend functions | `src/resolvers/index.js` |
+| Configure app modules and permissions | `manifest.yml` |
+| Start the development tunnel | `forge tunnel` |
+| Check JavaScript code | `npm run lint` |
+| Validate the Forge configuration | `forge lint` |
+| Check application logs | `forge logs` |
 
-### Notes
+### A few things to keep in mind
 
-- Run `forge deploy` to persist code changes.
-- Run `forge install` only when installing on a **new** site. Once installed, the site picks up new deployments automatically.
-- If you change **scopes or permissions** in `manifest.yml`, redeploy and then run `forge install --upgrade`.
-- While `forge tunnel` is running, code changes reload automatically. Changes to `manifest.yml` need a redeploy and a tunnel restart.
-- The frontend must only use components from `@forge/react`. Standard HTML elements such as `<div>` will not render.
+- After making code changes, use `forge deploy` to deploy the updated application.
+- You don't need to run `forge install` every time you make changes. Installation is generally a one-time step for each Jira site.
+- If you add or modify permissions or scopes in `manifest.yml`, deploy the changes and upgrade the existing installation using `forge install --upgrade`.
+- While `forge tunnel` is running, frontend and backend code changes can be tested through the development tunnel.
+- Changes to `manifest.yml` require a redeployment and a restart of the tunnel.
+- The frontend uses Atlassian UI Kit, so components should come from `@forge/react` rather than standard HTML elements.
+
+For more information, check the [Forge resolver documentation](https://developer.atlassian.com/platform/forge/runtime-reference/custom-ui-resolver/).
 
 ---
 
 ## 🗺️ Roadmap
 
-- [x] Scaffold the Forge app with a Jira admin page
-- [x] Connect the frontend to a backend resolver
-- [ ] Build the core Dev_Dna features
-- [ ] Polish the UI and add documentation and screenshots
-- [ ] Submit for Atlassian Hackathon 2026
+We're currently working on the foundation of Dev_Dna. Here's what's completed and what's still ahead:
+
+- [x] Set up the Forge application and Jira admin page.
+- [x] Connect the frontend with a backend resolver.
+- [ ] Develop the main Dev_Dna features.
+- [ ] Improve the UI and overall user experience.
+- [ ] Add project documentation and screenshots.
+- [ ] Prepare and submit the application for Atlassian Hackathon 2026.
 
 ---
 
 ## 👥 Team
 
-Built for **Atlassian Hackathon 2026**.
+Developed as part of **Atlassian Hackathon 2026**.
 
 ---
 
-## 📚 Resources
+## 📚 Useful Resources
 
-- [Forge documentation](https://developer.atlassian.com/platform/forge)
-- [UI Kit components](https://developer.atlassian.com/platform/forge/ui-kit/components/)
-- [Jira admin page module](https://developer.atlassian.com/platform/forge/manifest-reference/modules/jira-admin-page/)
+- [Atlassian Forge Documentation](https://developer.atlassian.com/platform/forge)
+- [Forge UI Kit Components](https://developer.atlassian.com/platform/forge/ui-kit/components/)
+- [Jira Admin Page Module](https://developer.atlassian.com/platform/forge/manifest-reference/modules/jira-admin-page/)
+
